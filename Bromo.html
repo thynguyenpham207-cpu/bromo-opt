@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đông Java 2026 – Phương Án 1 & 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Inter',-apple-system,sans-serif}
+body{display:flex;flex-direction:column;background:#F2F3F5}
+.app{display:flex;flex:1;height:100vh;height:100dvh;overflow:hidden}
+
+
+/* ══ SUMMARY CARDS ══════════════════════════════ */
+.summary-wrap { padding: 16px 20px 4px; }
+.summary-card {
+  border: 1px solid #F0F0F0; border-radius: 14px;
+  overflow: hidden; margin-bottom: 16px;
+}
+.summary-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 11px 14px; background: #FAFAFA;
+  border-bottom: 1px solid #F0F0F0;
+  font-size: 12px; font-weight: 700; color: #111;
+}
+.summary-head-icon { font-size: 15px; }
+
+/* transport table */
+.transport-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 9px 14px; border-bottom: 1px solid #F8F8F8;
+  font-size: 11.5px;
+}
+.transport-row:last-child { border-bottom: none; }
+.transport-day-tag {
+  flex-shrink: 0; width: 32px; height: 20px;
+  border-radius: 4px; background: #F3F4F6;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; color: #555; margin-top: 1px;
+}
+.transport-day-tag.tour { background: #F5F5F5; color: #555; }
+.transport-day-tag.java { background: #E6F4F1; color: #0F7B6C; }
+.transport-day-tag.lombok { background: #EFF6FF; color: #0284C7; }
+.transport-pills { display: flex; flex-wrap: wrap; gap: 4px; flex: 1; }
+.transport-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 7px; border-radius: 99px;
+  font-size: 10.5px; font-weight: 500; background: #F3F4F6; color: #374151;
+}
+.transport-cost {
+  flex-shrink: 0; font-size: 10.5px; color: #9CA3AF;
+  align-self: center; white-space: nowrap;
+}
+
+/* budget table */
+.budget-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.budget-table th {
+  padding: 7px 10px; background: #FAFAFA;
+  text-align: left; font-size: 10px; font-weight: 700;
+  letter-spacing: .4px; text-transform: uppercase; color: #9CA3AF;
+  border-bottom: 1px solid #F0F0F0;
+}
+.budget-table th:not(:first-child) { text-align: right; }
+.budget-table td {
+  padding: 7px 10px; border-bottom: 1px solid #F8F8F8;
+  color: #374151; vertical-align: top;
+}
+.budget-table td:not(:first-child) { text-align: right; font-weight: 600; white-space: nowrap; }
+.budget-table tr:last-child td { border-bottom: none; }
+.budget-table .section-head td {
+  background: #FAFAFA; font-weight: 700; font-size: 10px;
+  text-transform: uppercase; letter-spacing: .4px; color: #9CA3AF;
+  padding: 6px 10px;
+}
+.budget-table .total-row td {
+  background: #F9FAFB; font-weight: 800; color: #111;
+  font-size: 12px; border-top: 1.5px solid #E5E7EB;
+}
+.budget-table .vnd-row td {
+  background: #F0FDF4; font-weight: 700; color: #059669;
+  font-size: 12px; border-top: none;
+}
+.budget-table .diff-row td {
+  border-top: none;
+}
+.budget-table .included { color: #10B981; font-size: 10px; }
+.budget-table .na { color: #D1D5DB; }
+.budget-row-note {
+  font-size: 9.5px; color: #ADADAD; margin-top: 2px;
+  font-weight: 400; line-height: 1.4;
+}
+.budget-table th:first-child,
+.budget-table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #fff;
+  max-width: 110px;
+  min-width: 90px;
+  white-space: normal;
+  word-break: break-word;
+}
+.budget-table .section-head td,
+.budget-table .total-row td:first-child,
+.budget-table .vnd-row td:first-child {
+  background: inherit;
+}
+.budget-note {
+  padding: 8px 14px 10px; font-size: 10.5px; color: #9CA3AF;
+  line-height: 1.5; border-top: 1px solid #F0F0F0; background: #FAFAFA;
+}
+.p2-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: #EFF6FF; color: #0284C7;
+  padding: 1px 5px; border-radius: 3px;
+  font-size: 9.5px; font-weight: 700;
+}
+
+/* ══ PHOTO MAP MARKERS ══════════════════════════ */
+.pmarker{
+  display:flex;flex-direction:column;align-items:center;
+  cursor:pointer;
+  filter:drop-shadow(0 2px 8px rgba(0,0,0,.32));
+  transition:filter .15s;
+}
+.pmarker:hover{filter:drop-shadow(0 4px 12px rgba(0,0,0,.45))}
+.pmarker-circle{
+  width:36px;height:36px;border-radius:50%;
+  overflow:hidden;background:#333;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .15s;
+  position:relative;
+  box-shadow:0 2px 8px rgba(0,0,0,.35);
+}
+.pmarker:hover .pmarker-circle{transform:scale(1.1)}
+.pmarker-img{
+  width:100%;height:100%;object-fit:cover;
+  display:none;position:absolute;inset:0;
+}
+.pmarker-num{
+  font-size:10.5px;font-weight:800;
+  font-family:-apple-system,'Inter',sans-serif;
+  line-height:1;
+  color:#fff;
+}
+.pmarker-tail{display:none}
+.pmarker-hotel .pmarker-circle{
+  opacity:0.75;
+}
+/* ══ PLAN PILLS ══════════════════════════════════ */
+.plan-tabs{
+  display:flex;gap:8px;
+  padding:10px 16px;
+  border-bottom:1px solid #F0F0F0;
+  background:#fff;flex-shrink:0;
+}
+.plan-tab{
+  flex:1;padding:8px 12px;
+  border-radius:99px;
+  border:1.5px solid #E5E7EB;
+  background:#F9FAFB;
+  cursor:pointer;text-align:center;
+  transition:all .15s;
+  font-family:'Inter',-apple-system,sans-serif;
+}
+.plan-tab:not(.active):hover{background:#F0F0F0;border-color:#D1D5DB}
+.plan-eyebrow{font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#ADADAD;margin-bottom:2px}
+.plan-label{font-size:12px;font-weight:800;color:#9CA3AF;line-height:1.2}
+.plan-sub{display:none}
+.plan-tab.active{border-color:#0F7B6C;background:#0F7B6C}
+.plan-tab.active .plan-eyebrow{color:rgba(255,255,255,.6)}
+.plan-tab.active .plan-label{color:#fff}
+.plan-tab[data-plan="2"].active{background:#0284C7;border-color:#0284C7}
+.plan-sep{display:none}
+
+/* ══ PANEL ══════════════════════════════════════ */
+.panel{width:360px;min-width:360px;background:#fff;display:flex;flex-direction:column;border-right:1px solid #EBEBEB;box-shadow:2px 0 12px rgba(0,0,0,.06);z-index:10;overflow:hidden}
+
+.tabs{display:flex;overflow-x:auto;border-bottom:1px solid #F0F0F0;flex-shrink:0;scrollbar-width:none;padding:0 16px;gap:0}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;padding:10px 10px 9px;font-size:12px;font-weight:600;color:#ADADAD;background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;transition:color .15s,border-color .15s;white-space:nowrap}
+.tab:hover{color:#374151}
+.tab.active{color:#111;border-bottom-color:#111}
+.tab.active-lombok{color:#0284C7;border-bottom-color:#0284C7}
+
+.scroll{flex:1;overflow-y:auto}
+.scroll::-webkit-scrollbar{width:3px}
+.scroll::-webkit-scrollbar-thumb{background:#E5E5E5;border-radius:2px}
+.scroll{-webkit-overflow-scrolling:touch}
+
+/* ── DAY BLOCK ── */
+.day-block{padding:24px 20px 4px}
+.day-eyebrow{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#ADADAD;margin-bottom:8px}
+.day-heading{font-size:22px;font-weight:800;color:#111;line-height:1.28;letter-spacing:-.4px;margin-bottom:10px}
+.day-narrative{font-size:13px;color:#6B7280;line-height:1.6;margin-bottom:14px}
+.open-route{display:inline-flex;align-items:center;gap:7px;background:#111;color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;font-weight:600;text-decoration:none;margin-bottom:20px;transition:background .12s}
+.open-route:hover{background:#333}
+.open-route.route-lombok{background:#0284C7}
+.open-route.route-lombok:hover{background:#0369A1}
+
+/* ── TIME GROUP ── */
+.time-group{padding:0 20px 4px}
+.time-label{font-size:14px;font-weight:700;color:#111;padding:12px 0 8px}
+
+/* ── STOP CARD ── */
+.stop-card{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;cursor:pointer;transition:background .12s;margin-bottom:2px}
+.stop-card:hover{background:#F8F8F8}
+.stop-card.active{background:#F3F4F6}
+.stop-thumb{width:72px;min-width:72px;height:72px;border-radius:10px;overflow:hidden;background:#F0F0F0;flex-shrink:0;display:flex;align-items:center;justify-content:center;position:relative}
+.thumb-emoji{font-size:26px}
+.thumb-img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:none}
+.thumb-hotel::after{content:'';position:absolute;inset:0;border:2px dashed #BDBDBD;border-radius:10px}
+.stop-info{flex:1;min-width:0;padding-top:2px}
+.stop-time{font-size:11.5px;font-weight:500;color:#ADADAD;margin-bottom:3px}
+.stop-name{font-size:14px;font-weight:700;color:#111;line-height:1.3;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical}
+.stop-note{font-size:12px;color:#9CA3AF;line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.stop-gmaps-link{display:none;margin-top:6px;font-size:11.5px;font-weight:600;color:#555;text-decoration:none}
+.stop-card:hover .stop-gmaps-link,.stop-card.active .stop-gmaps-link{display:block}
+.day-divider{height:1px;background:#F0F0F0;margin:16px 20px}
+
+/* ── FLIGHT NOTICE ── */
+.flight-notice{
+  margin:0 20px 16px;padding:10px 12px;border-radius:10px;
+  background:#EFF6FF;border:1px solid #BFDBFE;
+  font-size:11.5px;color:#1D4ED8;line-height:1.5;font-weight:500;
+}
+.flight-notice strong{display:block;font-size:12px;font-weight:700;margin-bottom:2px}
+
+/* ══ MAP ══════════════════════════════════════ */
+.map-wrap{flex:1;position:relative;overflow:hidden}
+#map{width:100%;height:100%}
+.map-badge{position:absolute;top:14px;left:14px;z-index:800;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-radius:10px;padding:8px 14px;box-shadow:0 2px 12px rgba(0,0,0,.1);font-size:12px;font-weight:700;color:#111;border:1px solid rgba(0,0,0,.07);pointer-events:none}
+.map-badge small{color:#9CA3AF;font-weight:500}
+.plan-badge{position:absolute;top:14px;right:14px;z-index:800;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;letter-spacing:.3px;pointer-events:none}
+.plan-badge.p1{background:#111;color:#fff}
+.plan-badge.p2{background:#0284C7;color:#fff}
+
+/* leaflet */
+.leaflet-popup-content-wrapper{border-radius:14px!important;padding:0!important;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.15)!important}
+.leaflet-popup-content{margin:0!important;min-width:220px}
+.leaflet-popup-tip-container{display:none}
+.leaflet-control-zoom{border:none!important;border-radius:10px!important;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.1)!important}
+.leaflet-control-zoom a{background:#fff!important;color:#111!important;border:none!important;font-size:16px!important}
+.pop{font-family:'Inter',sans-serif}
+.pop-head{padding:12px 14px 10px;border-bottom:1px solid #F0F0F0}
+.pop-eyebrow{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#ADADAD;margin-bottom:4px}
+.pop-name{font-size:10.5px;font-weight:800;color:#111}
+.pop-body{padding:9px 14px 4px}
+.pop-row{display:flex;gap:7px;margin-bottom:5px;align-items:flex-start}
+.pop-ic{font-size:13px;flex-shrink:0;margin-top:1px}
+.pop-time{font-size:11px;font-weight:600;color:#ADADAD}
+.pop-note{font-size:12px;color:#374151;line-height:1.5}
+.pop-link{display:block;margin:6px 14px 12px;padding:8px 0;text-align:center;border-radius:8px;text-decoration:none;font-size:12px;font-weight:700;color:#111;background:#F3F4F6;border:1px solid #E5E7EB;transition:background .12s}
+.pop-link:hover{background:#E5E7EB}
+.pop-link.lombok{color:#0284C7;background:#EFF6FF;border-color:#BFDBFE}
+
+/* ══ MOBILE HANDLE ══════════════════════════════ */
+.panel-handle{
+  display:none;
+  justify-content:center;align-items:center;
+  padding:8px 0 4px;flex-shrink:0;
+  cursor:pointer;touch-action:manipulation;
+  background:#fff;
+}
+.handle-bar{
+  width:40px;height:4px;border-radius:3px;
+  background:#DCDCDC;transition:background .15s;
+}
+.panel-handle:active .handle-bar{background:#ADADAD}
+
+.map-fab{
+  display:none;
+  position:absolute;bottom:14px;right:14px;z-index:900;
+  background:#111;color:#fff;
+  border:none;border-radius:99px;
+  padding:8px 14px;font-size:12.5px;font-weight:700;
+  box-shadow:0 3px 12px rgba(0,0,0,.28);
+  cursor:pointer;touch-action:manipulation;
+  align-items:center;gap:6px;
+  font-family:'Inter',-apple-system,sans-serif;
+}
+
+@media(max-width:768px){
+  /* Layout */
+  .app{flex-direction:column}
+  .panel{
+    width:100%;min-width:0;
+    order:2;
+    height:55vh;
+    border-right:none;
+    border-top:2px solid #EBEBEB;
+    box-shadow:0 -4px 20px rgba(0,0,0,.08);
+    transition:height .3s cubic-bezier(.4,0,.2,1);
+  }
+  .panel.full{height:100vh;height:100dvh;border-top:none}
+  .panel-handle{display:flex}
+  .map-wrap{
+    order:1;flex:none;
+    height:45vh;
+    transition:height .3s cubic-bezier(.4,0,.2,1);
+  }
+  .map-wrap.hidden{height:0!important;overflow:hidden}
+  .map-fab{display:inline-flex}
+
+  /* Plan tabs — pills stay horizontal on mobile */
+  .plan-tabs{padding:8px 14px;gap:6px}
+  .plan-tab{padding:7px 10px}
+  .plan-label{font-size:11px}
+
+  /* Day tabs — larger tap targets */
+  .tabs{padding:0 12px}
+  .tab{padding:13px 9px;font-size:13px}
+
+  /* Day block */
+  .day-block{padding:20px 18px 4px}
+  .day-heading{font-size:20px}
+  .time-group{padding:0 18px 4px}
+  .time-label{font-size:13.5px;padding:10px 0 6px}
+
+  /* Stop card — larger thumb */
+  .stop-card{padding:10px 10px}
+  .stop-thumb{width:76px;min-width:76px;height:76px}
+  .thumb-emoji{font-size:28px}
+  .stop-name{font-size:14.5px}
+  .stop-note{font-size:12.5px;-webkit-line-clamp:2}
+
+  /* Budget table — shrink cols */
+  .budget-table th,.budget-table td{padding:6px 8px;font-size:10.5px}
+  .budget-table th:first-child,.budget-table td:first-child{font-size:10px}
+
+  /* Flight notice */
+  .flight-notice{margin:0 18px 14px;font-size:11px}
+
+  /* Map badge + plan badge */
+  .map-badge{top:10px;left:10px;font-size:11px;padding:6px 10px}
+  .plan-badge{top:10px;right:56px}
+
+  /* Open route button */
+  .open-route{font-size:12.5px;padding:9px 14px}
+
+  /* Summary cards */
+  .transport-row{padding:8px 12px;font-size:11px}
+  .transport-cost{font-size:10px}
+
+  body{overflow:hidden}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- PANEL -->
+  <div class="panel">
+
+    <!-- Mobile handle -->
+    <div class="panel-handle" onclick="togglePanel()" aria-label="Toggle panel">
+      <div class="handle-bar"></div>
+    </div>
+
+    <!-- Plan tabs -->
+    <div class="plan-tabs">
+      <button class="plan-tab active" data-plan="1" onclick="switchPlan(1,this)">
+        <div class="plan-eyebrow">Phương Án 1</div>
+        <div class="plan-label">East Java Only</div>
+      </button>
+      <div class="plan-sep"></div>
+      <button class="plan-tab" data-plan="2" onclick="switchPlan(2,this)">
+        <div class="plan-eyebrow">Phương Án 2</div>
+        <div class="plan-label">East Java + Lombok</div>
+      </button>
+    </div>
+
+    <!-- Day tabs -->
+    <div class="tabs" id="dayTabs">
+      <button class="tab active" data-day="ALL" onclick="filterDay('ALL',this)">Tất cả</button>
+      <button class="tab" data-day="D1" onclick="filterDay('D1',this)">D1</button>
+      <button class="tab" data-day="D2" onclick="filterDay('D2',this)">D2</button>
+      <button class="tab" data-day="D3" onclick="filterDay('D3',this)">D3</button>
+      <button class="tab" data-day="D4" onclick="filterDay('D4',this)">D4</button>
+      <button class="tab" data-day="D5" onclick="filterDay('D5',this)">D5</button>
+      <button class="tab" data-day="D6" onclick="filterDay('D6',this)">D6</button>
+      <button class="tab" data-day="D7" onclick="filterDay('D7',this)">D7</button>
+    </div>
+
+    <div class="scroll" id="scroll"></div>
+  </div>
+
+  <!-- MAP -->
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div class="map-badge" id="badge">🗓️ Toàn bộ hành trình <small>· 7 ngày</small></div>
+    <div class="plan-badge p1" id="planBadge">Phương Án 1</div>
+    <button class="map-fab" id="mapFab" onclick="togglePanel()">
+      📋 Lịch trình
+    </button>
+  </div>
+
+</div>
+<script>
+/* ══════════════════════════════════════════════════════
+   COLORS
+══════════════════════════════════════════════════════ */
+const COL = { tour:'#333', java:'#0F7B6C', lombok:'#0284C7' };
+
+function getColor(type){ return COL[type] || '#333'; }
+function getTimeBg(type){
+  if(type==='tour')   return {bg:'#F5F5F5',  color:'#555'};
+  if(type==='java')   return {bg:'#E6F4F1',  color:'#0F7B6C'};
+  if(type==='lombok') return {bg:'#EFF6FF',  color:'#0369A1'};
+  return {bg:'#F5F5F5', color:'#555'};
+}
+
+/* ══════════════════════════════════════════════════════
+   SHARED D1–D4 DATA
+══════════════════════════════════════════════════════ */
+const D1D4 = [
+  { id:'D1', n:1, type:'tour', date:'Thứ 7, 3/10',
+    title:'Surabaya → Sewu Cottage',
+    narrative:'Đáp sân bay Surabaya, guide đón lúc 11AM. Drive về phía tây nam đến khu vực Tumpak Sewu — nghỉ đêm tại Sewu Cottage chuẩn bị cho D2.',
+    gmaps:'https://www.google.com/maps/dir/-7.383979,112.775572/-8.229047,112.929389',
+    stops:[
+      {name:'Sân bay Juanda Surabaya',icon:'✈️',time:'11:00 AM',note:'Đáp 09:10 · Lấy hành lý · Guide đón lúc 11AM. Buffer 1.5 tiếng.',hotel:false,lat:-7.383979,lon:112.775572,wiki:'Juanda_International_Airport',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJE5HeFgDl1y0RU5j-al5PpPg'},
+      {name:'Lunch dọc đường Lumajang',icon:'🍽️',time:'1:00 PM',note:'Dừng ăn trưa trên đường đến khu vực Tumpak Sewu.',hotel:false,lat:-8.12,lon:112.81,gmapsUrl:'https://maps.google.com/?q=Lumajang+Jawa+Timur'},
+      {name:'Sewu Cottage',icon:'🌿',time:'5:00 PM',note:'Check in · Nghỉ ngơi · Dậy 5AM hôm sau.',hotel:true,lat:-8.229047,lon:112.929389,wiki:'Tumpak_Sewu_Waterfalls',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJux9EDYsV1i0Rj3RsoB0EZ4Y'},
+    ]},
+  { id:'D2', n:2, type:'tour', date:'Chủ nhật, 4/10',
+    title:'Teras Semeru → Tumpak Sewu → Ijen',
+    narrative:'Dậy sớm 5AM đến Teras Semeru xem bình minh với view núi Semeru. Sau đó xuống thám hiểm Tumpak Sewu. Trưa check out, drive dài đến Ijen qua Jember.',
+    gmaps:'https://www.google.com/maps/dir/-8.200757,112.977401/-8.231486,112.917619/-8.229047,112.929389/-8.073370,114.223488',
+    stops:[
+      {name:'Teras Semeru ⭐4.7',icon:'🌄',time:'5:00 AM',note:'Viewpoint nhìn Semeru phun khói · Ăn sáng tại chỗ.',hotel:false,lat:-8.200757,lon:112.977401,wiki:'Mount_Semeru',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJc1Q7fkIV1i0R4HFvW2AosVE'},
+      {name:'Tumpak Sewu Waterfall ⭐4.8',icon:'🌊',time:'8:00 AM',note:'"Thác nghìn dòng" · Leo xuống đáy thác · Cần giày chống trơn.',hotel:false,lat:-8.231486,lon:112.917619,wiki:'Tumpak_Sewu_Waterfalls',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJQdppWAgU1i0Rgil3Bl_MlEo'},
+      {name:'Sewu Cottage',icon:'👕',time:'11:00 AM',note:'Về thay quần áo · Check out 12PM.',hotel:true,lat:-8.229047,lon:112.929389,wiki:'Tumpak_Sewu_Waterfalls',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJux9EDYsV1i0Rj3RsoB0EZ4Y'},
+      {name:'Lunch (Jember)',icon:'🍜',time:'1:00 PM',note:'Rawon hoặc Soto Jember đặc sản địa phương.',hotel:false,lat:-8.172,lon:113.698,gmapsUrl:'https://maps.google.com/?q=Jember+city+center+Jawa+Timur'},
+      {name:'Ijen Hotel',icon:'🏨',time:'5:00 PM',note:'Check in · Ngủ sớm · Dậy 1:00 AM.',hotel:true,lat:-8.073370,lon:114.223488,wiki:'Ijen',gmapsUrl:'https://maps.google.com/?q=hotel+near+Paltuding+Ijen+Banyuwangi'},
+    ]},
+  { id:'D3', n:3, type:'tour', date:'Thứ 2, 5/10',
+    title:'Blue Fire Ijen → Bromo Hotel',
+    narrative:'Thức dậy 1AM, lên Paltuding trekking trong đêm lạnh. Đến 4AM xem Blue Fire huyền ảo. Xuống núi lúc 6AM, nghỉ ngơi rồi drive về phía Bromo.',
+    gmaps:'https://www.google.com/maps/dir/-8.073370,114.223488/-7.916588,112.985379',
+    stops:[
+      {name:'Paltuding – Bắt đầu trek',icon:'🥾',time:'2:00 AM',note:'Trek 3km lên đỉnh đêm lạnh 10–15°C · Cần khẩu trang gas & đèn đội đầu.',hotel:false,lat:-8.073370,lon:114.223488,wiki:'Ijen',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJhSLB0g5K0S0RpkYtQMtph-A'},
+      {name:'Blue Fire Kawah Ijen',icon:'🔵',time:'4:00 AM',note:'Ngọn lửa xanh lưu huỳnh · Hiện tượng tự nhiên hiếm nhất thế giới.',hotel:false,lat:-8.058,lon:114.242,wiki:'Ijen',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJX9sVyVBO0S0Rcvyc3gHwCcM'},
+      {name:'Ijen Hotel',icon:'🏨',time:'8:00 AM',note:'Về nghỉ sau xuống núi · Check out 12PM.',hotel:true,lat:-8.073370,lon:114.223488,wiki:'Ijen',gmapsUrl:'https://maps.google.com/?q=hotel+near+Paltuding+Ijen+Banyuwangi'},
+      {name:'Bromo Hotel – Cemoro Lawang',icon:'🏔️',time:'5:00 PM',note:'Check in · Ngủ sớm · Dậy 2:00 AM hôm sau.',hotel:true,lat:-7.916588,lon:112.985379,wiki:'Mount_Bromo',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJU-p9wRY21i0Repo0VU0AUW4'},
+    ]},
+  { id:'D4', n:4, type:'tour', date:'Thứ 3, 6/10',
+    title:'Bromo Sunrise → Surabaya',
+    narrative:'Thức dậy 2AM, jeep lên Kingkong Hill xem sunrise toàn cảnh Bromo, Batok, Semeru trong biển mây. Sau đó jeep xuống miệng núi lửa Bromo. 3PM tour kết thúc.',
+    gmaps:'https://www.google.com/maps/dir/-7.907547,112.949056/-7.942494,112.953012/-7.2575,112.7521',
+    stops:[
+      {name:'King Kong Hill ⭐4.7',icon:'🌅',time:'4:00 AM',note:'Panorama Bromo + Batok + Semeru trong biển mây bình minh.',hotel:false,lat:-7.907547,lon:112.949056,wiki:'Mount_Bromo',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJKQKvo4Y21i0RNK-utUYdcgQ'},
+      {name:'Miệng núi lửa Bromo ⭐4.7',icon:'🌋',time:'6:00 AM',note:'Jeep qua Biển Cát → leo 250 bậc thang lên miệng crater.',hotel:false,lat:-7.942494,lon:112.953012,wiki:'Mount_Bromo',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJQUp5q6o31i0R3aXS7DYNpK0'},
+      {name:'Surabaya – Tour kết thúc',icon:'🏙️',time:'3:00 PM',note:'Check in khách sạn · Chuẩn bị cho 3 ngày tự do.',hotel:false,lat:-7.2575,lon:112.7521,wiki:'Surabaya',gmapsUrl:'https://maps.google.com/?q=Surabaya+city+center'},
+    ]},
+];
+
+/* ══ PLAN 1 — D5–D7 Java ══════════════════════════════ */
+const JAVA_D5D7 = [
+  { id:'D5', n:5, type:'java', date:'Thứ 4, 7/10',
+    title:'Surabaya → Baluran "Africa van Java"',
+    narrative:'Khởi hành 5AM bằng private car. Drive 5 tiếng về phía đông đến Baluran — vườn quốc gia với savanna lớn nhất Java. Chiều ghé Bama Beach trong công viên. Nghỉ đêm gần Situbondo.',
+    gmaps:'https://www.google.com/maps/dir/-7.2575,112.7521/-7.841795,114.439890/-7.843468,114.461965',
+    stops:[
+      {name:'Surabaya – Khởi hành',icon:'🚗',time:'5:00 AM',note:'Private car · Drive ~5 tiếng về phía đông.',hotel:false,lat:-7.2575,lon:112.7521,wiki:'Surabaya',gmapsUrl:'https://maps.google.com/?q=Surabaya+city+center'},
+      {name:'Savana Bekol – Baluran ⭐4.6',icon:'🦌',time:'10:30 AM',note:'"Africa van Java" · Banteng hoang dã, hươu, công xanh · Mở 7:30AM–4PM.',hotel:false,lat:-7.841795,lon:114.439890,wiki:'Baluran_National_Park',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJO-0UDY4j0S0RsMOQ7VBSdvY'},
+      {name:'Bama Beach – trong Baluran ⭐4.5',icon:'🏝️',time:'1:30 PM',note:'Bãi biển trong lòng vườn quốc gia · Rừng ngập mặn · Khỉ hoang.',hotel:false,lat:-7.843468,lon:114.461965,wiki:'Baluran_National_Park',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJBa8R2KQj0S0RoR2ZslhwO4Y'},
+      {name:'Homestay Situbondo',icon:'🌙',time:'5:30 PM',note:'Ăn tối hải sản ven biển · Ngủ sớm.',hotel:true,lat:-7.705,lon:114.005,gmapsUrl:'https://maps.google.com/?q=Situbondo+Jawa+Timur'},
+    ]},
+  { id:'D6', n:6, type:'java', date:'Thứ 5, 8/10',
+    title:'Scenic Train + Papuma Beach + Malang',
+    narrative:'Sáng ngắn ở Baluran rồi drive xuống Kalibaru. Lên tàu cảnh quan xuyên đồn điền cà phê trên núi Gumitir. Chiều ghé Papuma Beach (Jember). Nghỉ đêm tại Malang.',
+    gmaps:'https://www.google.com/maps/dir/-7.841795,114.439890/-8.288862,113.984387/-8.272410,113.926852/-8.430074,113.553652/-7.978964,112.629297',
+    stops:[
+      {name:'Baluran – Wildlife sáng sớm',icon:'🦌',time:'7:30 AM',note:'30–45 phút ngắm động vật · Lên đường lúc 8:15AM.',hotel:false,lat:-7.841795,lon:114.439890,wiki:'Baluran_National_Park',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJO-0UDY4j0S0RsMOQ7VBSdvY'},
+      {name:'Stasiun Kalibaru – Lên tàu',icon:'🚂',time:'9:30 AM',note:'Tàu cảnh quan 16 khách/toa · Đường hầm + cầu cao qua đồn điền cà phê · ⚠ Đặt trước KAI Wisata.',hotel:false,lat:-8.288862,lon:113.984387,gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJIdH1dgmv1i0RRPDjwVfwSZk'},
+      {name:'Stasiun Mrawan – Đến nơi',icon:'☕',time:'10:30 AM',note:'Ga cổ thuộc địa giữa rừng cà phê · Driver chờ sẵn.',hotel:false,lat:-8.272410,lon:113.926852,gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJq_JdVRSl1i0RStRV3O5RiYM'},
+      {name:'Papuma Beach ⭐4.6',icon:'🪨',time:'11:30 AM',note:'Đá granite khổng lồ · Hòn đảo ngoài khơi · Hải sản tươi · Vé 12.500 IDR.',hotel:false,lat:-8.430074,lon:113.553652,wiki:'Tanjung_Papuma',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJJa0YJx4o1C0RCddfLs0f5eA'},
+      {name:'Kajoetangan Heritage – Malang',icon:'🏘️',time:'3:30 PM',note:'Làng di sản Hà Lan · Hẻm nhỏ nhà cổ 1800s · Ngủ đêm tại Malang.',hotel:true,lat:-7.978964,lon:112.629297,wiki:'Malang',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJvWqpXyop1i0RECn5leQUQUw'},
+    ]},
+  { id:'D7', n:7, type:'java', date:'Thứ 6, 9/10',
+    title:'Cooking Class + 4 Lớp Văn Hoá Surabaya',
+    narrative:'Sáng nấu ăn Java truyền thống tại Malang. Drive về Surabaya, dừng Trowulan thăm tàn tích Majapahit. Chiều walking trail 4 lớp văn hoá: Ampel → Kota Lama → Pecinan.',
+    gmaps:'https://www.google.com/maps/dir/-7.978964,112.629297/-7.559931,112.380624/-7.230335,112.742906/-7.236309,112.737344/-7.236868,112.739106',
+    stops:[
+      {name:'Cooking Class Malang',icon:'🍳',time:'7:00 AM',note:'Chợ sáng Klojen + nấu ăn tại nhà cô Mega · ⚠ Đặt trước Viator.',hotel:false,lat:-7.978964,lon:112.629297,wiki:'Malang',gmapsUrl:'https://maps.google.com/?q=Kampong+Tourist+Cooking+Class+Malang'},
+      {name:'Museum Majapahit – Trowulan ⭐4.5',icon:'🏛️',time:'1:30 PM',note:'Lớp 1 – Đế chế Majapahit (1293–1527) · Mở Thứ 6 đến 15:30.',hotel:false,lat:-7.559931,lon:112.380624,wiki:'Trowulan',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJCVmTkOFseC4RcPaN-aIEQrM'},
+      {name:'Masjid Sunan Ampel ⭐4.7',icon:'🕌',time:'4:30 PM',note:'Lớp 2 – Di sản Hồi giáo TK15 · Mộ Wali Songo · Chợ Arab Quarter.',hotel:false,lat:-7.230335,lon:112.742906,wiki:'Masjid_Ampel',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJ9dw6-h751y0RWyxfY3N9x0o'},
+      {name:'Kota Lama Surabaya ⭐4.8',icon:'🏢',time:'5:30 PM',note:'Lớp 3 – Di sản Hà Lan · Jembatan Merah · Đẹp lúc chiều tà.',hotel:false,lat:-7.236309,lon:112.737344,wiki:'Surabaya',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJ4TFsKgD51y0RvhGtZGQhbRM'},
+      {name:'Pecinan Kembang Jepun ⭐4.4',icon:'🏮',time:'6:30 PM',note:'Lớp 4 – Thứ 6 tối có chợ đêm Kya-Kya (đúng 9/10!).',hotel:false,lat:-7.236868,lon:112.739106,wiki:'Surabaya',gmapsUrl:'https://www.google.com/maps/place/?q=place_id:ChIJTXY0jhf51y0R1OXZVA5ryjo'},
+    ]},
+];
+
+/* ══ PLAN 2 — D5–D7 Lombok ══════════════════════════ */
+const LOMBOK_D5D7 = [
+  { id:'D5', n:5, type:'lombok', date:'Thứ 4, 7/10',
+    title:'Bay đến Lombok + Bờ Biển Nam Lombok',
+    narrative:'Sáng bay Surabaya → Lombok (~1h, Citilink/Lion Air). Chiều road trip bờ biển Nam Lombok: Tanjung Aan, Mawun, Selong Belanak — những bãi biển đẹp nhất Indonesia còn hoang sơ.',
+    gmaps:'https://www.google.com/maps/dir/-8.757,116.277/-8.915,116.289/-8.922,116.191/-8.910,116.138/-8.893,116.270',
+    stops:[
+      {name:'Lombok Intl Airport (LOP)',icon:'✈️',time:'Sáng sớm',note:'Bay SUB → LOP ~1 tiếng · Citilink/Lion Air · Nhiều chuyến sáng · ~400–800k IDR.',hotel:false,lat:-8.7572,lon:116.2767,wiki:'Lombok_International_Airport',gmapsUrl:'https://maps.google.com/?q=Lombok+International+Airport+LOP+Indonesia'},
+      {name:'Tanjung Aan ⭐4.7',icon:'🏖️',time:'1:00 PM',note:'Bãi biển độc đáo nhất Lombok: cát 2 loại hạt, vịnh hình móng ngựa, nước xanh ngọc. Top Đông Nam Á.',hotel:false,lat:-8.9147,lon:116.2887,wiki:'Tanjung_Aan',gmapsUrl:'https://maps.google.com/?q=Tanjung+Aan+Beach+Lombok'},
+      {name:'Mawun Beach',icon:'🌊',time:'3:00 PM',note:'Vịnh nhỏ hình trăng khuyết, không resort, không quán — hoang sơ hoàn toàn. Núi xanh viền quanh.',hotel:false,lat:-8.9223,lon:116.1905,gmapsUrl:'https://maps.google.com/?q=Mawun+Beach+Lombok'},
+      {name:'Selong Belanak ⭐4.5',icon:'🏄',time:'4:30 PM',note:'Bãi dài mềm mại nhất vùng · Sóng nhỏ phù hợp học surfing · Có thuê board tại chỗ.',hotel:false,lat:-8.9096,lon:116.1381,gmapsUrl:'https://maps.google.com/?q=Selong+Belanak+Beach+Lombok'},
+      {name:'Kuta Lombok – Check in',icon:'🏡',time:'6:00 PM',note:'Base camp cả chuyến · Nhiều homestay & villa giá hợp lý.',hotel:true,lat:-8.8933,lon:116.2698,wiki:'Kuta,_Lombok',gmapsUrl:'https://maps.google.com/?q=Kuta+Lombok+accommodation'},
+    ]},
+  { id:'D6', n:6, type:'lombok', date:'Thứ 5, 8/10',
+    title:'Gili Islands – Snorkeling & Rùa Biển',
+    narrative:'Gili Islands: 3 đảo nhỏ không có xe máy, không xe hơi. Snorkeling với rùa biển xanh bơi sát bên cạnh, đạp xe vòng đảo, hoàng hôn nhìn ra Bali.',
+    gmaps:'https://www.google.com/maps/dir/-8.893,116.270/-8.352,116.079',
+    stops:[
+      {name:'Bangsal – Lên fast boat',icon:'⛵',time:'8:00 AM',note:'Fast boat từ Bangsal Harbor → Gili Air ~20 phút · Hoặc đặt day trip từ Kuta Lombok.',hotel:false,lat:-8.3784,lon:116.0516,gmapsUrl:'https://maps.google.com/?q=Bangsal+Harbour+Lombok'},
+      {name:'Gili Air ⭐4.6',icon:'🐢',time:'9:00 AM',note:'Đảo cân bằng giữa yên tĩnh và tiện nghi · Snorkeling rùa biển xanh ngay bờ · Đạp xe vòng đảo 45 phút.',hotel:false,lat:-8.3520,lon:116.0787,wiki:'Gili_Air',gmapsUrl:'https://maps.google.com/?q=Gili+Air+Island+Lombok'},
+      {name:'Turtle Point – Snorkeling',icon:'🤿',time:'10:00 AM',note:'Điểm nổi tiếng gặp rùa biển xanh · Rùa không sợ người, bơi sát bên cạnh · Tầm nhìn 15–20m dưới nước.',hotel:false,lat:-8.3560,lon:116.0720,wiki:'Gili_Trawangan',gmapsUrl:'https://maps.google.com/?q=Gili+Air+turtle+snorkeling+point'},
+      {name:'Hoàng hôn – Gili Air West',icon:'🌅',time:'5:30 PM',note:'Xem hoàng hôn nhìn ra núi Agung Bali từ phía tây đảo · Ăn tối hải sản tươi trên bãi.',hotel:false,lat:-8.3540,lon:116.0700,gmapsUrl:'https://maps.google.com/?q=Gili+Air+sunset+west+beach'},
+      {name:'Kuta Lombok – Return',icon:'🏡',time:'8:00 PM',note:'Fast boat về Bangsal rồi về Kuta Lombok.',hotel:true,lat:-8.8933,lon:116.2698,wiki:'Kuta,_Lombok',gmapsUrl:'https://maps.google.com/?q=Kuta+Lombok'},
+    ]},
+  { id:'D7', n:7, type:'lombok', date:'Thứ 6, 9/10',
+    title:'Văn Hoá Sasak + Bay về Surabaya',
+    narrative:'Buổi sáng khám phá văn hoá Sasak — dân tộc bản địa Lombok. Làng cổ Sade và làng gốm Banyumulek. Chiều bay LOP → SUB để kịp chuyến 10:25 AM hôm sau.',
+    gmaps:'https://www.google.com/maps/dir/-8.887,116.262/-8.648,116.111/-8.906,116.274/-8.757,116.277',
+    stops:[
+      {name:'Làng Sade – Văn hoá Sasak',icon:'🏘️',time:'8:00 AM',note:'Làng truyền thống Sasak · Nhà mái rơm · Dệt tenun thủ công · HDV địa phương · Vào cửa miễn phí.',hotel:false,lat:-8.8875,lon:116.2617,gmapsUrl:'https://maps.google.com/?q=Sade+Sasak+traditional+village+Lombok'},
+      {name:'Làng Gốm Banyumulek',icon:'🏺',time:'10:00 AM',note:'Gốm thủ công Lombok nung bằng lửa rơm truyền thống · Xem & thử nặn gốm tại chỗ · Mua souvenir.',hotel:false,lat:-8.6481,lon:116.1114,gmapsUrl:'https://maps.google.com/?q=Banyumulek+pottery+village+Lombok'},
+      {name:'Bukit Merese – View Point',icon:'🌿',time:'12:00 PM',note:'Đồi cỏ xanh nhìn xuống Tanjung Aan · Đi bộ ~15 phút lên đồi · View đẹp nhất Nam Lombok.',hotel:false,lat:-8.9056,lon:116.2745,gmapsUrl:'https://maps.google.com/?q=Bukit+Merese+Lombok+viewpoint'},
+      {name:'Lombok Airport – Bay về SUB ✈️',icon:'✈️',time:'6:00 PM',note:'⚠ Chọn chuyến LOP→SUB tầm 6–7PM · Về Surabaya ~7–8PM · Kịp nghỉ cho chuyến 10:25AM hôm sau.',hotel:false,lat:-8.7572,lon:116.2767,wiki:'Lombok_International_Airport',gmapsUrl:'https://maps.google.com/?q=Lombok+International+Airport+LOP'},
+    ]},
+];
+
+/* ══════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════ */
+let activePlan = 1;
+let activeDays = [...D1D4, ...JAVA_D5D7];
+let activeFilter = 'ALL';
+
+const PLAN1_DAYS = [...D1D4, ...JAVA_D5D7];
+const PLAN2_DAYS = [...D1D4, ...LOMBOK_D5D7];
+
+/* ══════════════════════════════════════════════════════
+   MAP SETUP
+══════════════════════════════════════════════════════ */
+// Set explicit heights on mobile BEFORE map init
+function setMobileLayout() {
+  if (window.innerWidth <= 768 && !document.querySelector('.panel.full')) {
+    const vh = window.innerHeight;
+    const mapEl  = document.querySelector('.map-wrap');
+    const panelEl = document.querySelector('.panel');
+    if (mapEl && !mapEl.classList.contains('hidden')) {
+      mapEl.style.height   = Math.round(vh * 0.44) + 'px';
+      panelEl.style.height = Math.round(vh * 0.56) + 'px';
+    }
+  }
+}
+setMobileLayout();
+window.addEventListener('resize', setMobileLayout);
+
+const map = L.map('map',{zoomControl:false});
+L.control.zoom({position:'bottomright'}).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
+  attribution:'© CartoDB © OSM',subdomains:'abcd',maxZoom:20,
+}).addTo(map);
+
+const mapLayers = {}; // keyed by `${plan}-${dayId}`
+const markerRefs = {}; // keyed by `${plan}-${dayId}-${idx}`
+
+function buildMapLayers(days, planKey) {
+  days.forEach(day => {
+    const color = getColor(day.type);
+    const objs = [];
+    const poly = L.polyline(
+      day.stops.map(s=>[s.lat,s.lon]),
+      {color,weight:1.8,opacity:.75,lineJoin:'round'}
+    ).addTo(map);
+    objs.push(poly);
+
+    // Chevron arrows at midpoints
+    day.stops.forEach((s,i)=>{
+      if(i===day.stops.length-1) return;
+      const n=day.stops[i+1];
+      const mx=(s.lat+n.lat)/2, my=(s.lon+n.lon)/2;
+      const ang=Math.atan2(n.lat-s.lat,n.lon-s.lon)*180/Math.PI;
+      const arr=L.marker([mx,my],{
+        icon:L.divIcon({
+          html:`<div style="width:0;height:0;border-left:3px solid transparent;border-right:3px solid transparent;border-bottom:5px solid ${color};transform:rotate(${90-ang}deg);opacity:.65"></div>`,
+          iconSize:[10,9],iconAnchor:[5,4.5],className:''
+        }),
+        interactive:false,zIndexOffset:-200
+      }).addTo(map);
+      objs.push(arr);
+    });
+
+    // Markers
+    day.stops.forEach((stop,idx)=>{
+      const markerId=`${planKey}-${day.id}-${idx}`;
+      const markerHtml=`
+        <div class="pmarker${stop.hotel?' pmarker-hotel':''}" id="pm-${markerId}">
+          <div class="pmarker-circle" style="background:${color}">
+            <img class="pmarker-img" id="mm-img-${markerId}" alt="${stop.name}">
+            <span class="pmarker-num" id="mm-num-${markerId}">${idx+1}</span>
+          </div>
+          <div class="pmarker-tail"></div>
+        </div>`;
+
+      const marker=L.marker([stop.lat,stop.lon],{
+        icon:L.divIcon({
+          html:markerHtml,
+          iconSize:[36,36],iconAnchor:[18,18],popupAnchor:[0,-20],
+          className:''
+        }),
+        zIndexOffset:200+idx
+      });
+
+      const isLombok=day.type==='lombok';
+      marker.bindPopup(`
+        <div class="pop">
+          <div class="pop-head">
+            <div class="pop-eyebrow">Day ${day.n} · ${day.date}</div>
+            <div class="pop-name">${stop.icon} ${stop.name}</div>
+          </div>
+          <div class="pop-body">
+            <div class="pop-row"><div class="pop-ic">🕐</div><div class="pop-time">${stop.time}</div></div>
+            <div class="pop-row"><div class="pop-ic">📝</div><div class="pop-note">${stop.note}</div></div>
+          </div>
+          <a class="pop-link${isLombok?' lombok':''}" href="${stop.gmapsUrl}" target="_blank">🗺️ Open in Google Maps →</a>
+        </div>`,
+        {maxWidth:280,minWidth:230,closeButton:false}
+      );
+
+      marker.on('click',()=>{
+        const el=document.getElementById(`s-${planKey}-${day.id}-${idx}`);
+        if(el){el.scrollIntoView({behavior:'smooth',block:'center'});setActive(el);}
+      });
+
+      marker.addTo(map);
+      objs.push(marker);
+      markerRefs[`${planKey}-${day.id}-${idx}`]=marker;
+    });
+
+    mapLayers[`${planKey}-${day.id}`]=objs;
+  });
+}
+
+// Build all layers upfront (D1-D4 shared but keyed separately per plan)
+buildMapLayers(D1D4, 'P1');
+buildMapLayers(JAVA_D5D7, 'P1');
+buildMapLayers(D1D4, 'P2');
+buildMapLayers(LOMBOK_D5D7, 'P2');
+
+// Initially show only P1 layers
+function setLayerVisibility(planKey, dayFilter, visible) {
+  const days = planKey==='P1' ? PLAN1_DAYS : PLAN2_DAYS;
+  const toProcess = dayFilter==='ALL' ? days : days.filter(d=>d.id===dayFilter);
+  toProcess.forEach(day=>{
+    const objs = mapLayers[`${planKey}-${day.id}`] || [];
+    objs.forEach(obj=>{
+      if(visible){ if(!map.hasLayer(obj)) obj.addTo(map); }
+      else { if(map.hasLayer(obj)) map.removeLayer(obj); }
+    });
+  });
+}
+
+// Hide P2 initially
+setLayerVisibility('P2','ALL',false);
+
+// Fit bounds
+function fitBounds(planKey, dayFilter) {
+  const days = planKey==='P1' ? PLAN1_DAYS : PLAN2_DAYS;
+  const shown = dayFilter==='ALL' ? days : days.filter(d=>d.id===dayFilter);
+  const pts = shown.flatMap(d=>d.stops.map(s=>[s.lat,s.lon]));
+  if(pts.length) map.fitBounds(pts,{padding:[40,40],animate:true});
+}
+fitBounds('P1','ALL');
+
+// Invalidate map size sau khi layout settle (quan trọng cho mobile)
+setTimeout(() => {
+  try { map.invalidateSize(); } catch(e) {}
+}, 400);
+window.addEventListener('load', () => {
+  setTimeout(() => { try { map.invalidateSize(); } catch(e) {}; }, 300);
+});
+
+/* ══════════════════════════════════════════════════════
+   PANEL RENDER
+══════════════════════════════════════════════════════ */
+const GROUP_ORDER=['Night','Morning','Afternoon','Evening'];
+function parseHour(t){
+  const m=t.match(/(\d+)(?::(\d+))?\s*(AM|PM)/i);
+  if(!m) return 10;
+  let h=parseInt(m[1]);
+  const p=m[3].toUpperCase();
+  if(p==='PM'&&h!==12) h+=12;
+  if(p==='AM'&&h===12) h=0;
+  return h;
+}
+function timeGroup(t){
+  const h=parseHour(t);
+  if(h<6) return 'Night';
+  if(h<12) return 'Morning';
+  if(h<18) return 'Afternoon';
+  return 'Evening';
+}
+
+function renderPanel(filter) {
+  const scroll=document.getElementById('scroll');
+  scroll.innerHTML='';
+  const planKey=activePlan===1?'P1':'P2';
+  const toShow=filter==='ALL'?activeDays:activeDays.filter(d=>d.id===filter);
+
+  // Summary cards when ALL
+  if(filter==='ALL') { try { renderSummary(); } catch(e) { console.warn('Summary error:',e); } }
+
+  // Flight notice for Plan 2 D5
+  if(activePlan===2 && (filter==='ALL'||filter==='D5')) {
+    const notice=document.createElement('div');
+    notice.className='flight-notice';
+    notice.innerHTML='<strong>✈️ Cần đặt thêm 2 vé bay</strong>SUB → LOP (sáng 7/10) và LOP → SUB (tối 9/10). Kiểm tra Citilink & Lion Air để đặt sớm.';
+    scroll.appendChild(notice);
+  }
+
+  toShow.forEach((day,di)=>{
+    const color=getColor(day.type);
+    const isLombok=day.type==='lombok';
+
+    // Day block header
+    const block=document.createElement('div');
+    block.className='day-block';
+    block.innerHTML=`
+      <div class="day-eyebrow">DAY ${day.n}</div>
+      <div class="day-heading">D${day.n} — ${day.date} · ${day.title}</div>
+      <div class="day-narrative">${day.narrative}</div>
+      <a class="open-route${isLombok?' route-lombok':''}" href="${day.gmaps}" target="_blank">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"/>
+        </svg>
+        Open route
+      </a>`;
+    scroll.appendChild(block);
+
+    // Group by time
+    const grouped={};
+    day.stops.forEach((stop,idx)=>{
+      const g=timeGroup(stop.time);
+      if(!grouped[g]) grouped[g]=[];
+      grouped[g].push({stop,idx});
+    });
+
+    GROUP_ORDER.forEach(grp=>{
+      if(!grouped[grp]) return;
+      const grpEl=document.createElement('div');
+      grpEl.className='time-group';
+      const lbl=document.createElement('div');
+      lbl.className='time-label';
+      lbl.textContent=grp;
+      grpEl.appendChild(lbl);
+
+      grouped[grp].forEach(({stop,idx})=>{
+        const card=document.createElement('div');
+        card.className='stop-card';
+        card.id=`s-${planKey}-${day.id}-${idx}`;
+        const tb=getTimeBg(day.type);
+
+        card.innerHTML=`
+          <div class="stop-thumb${stop.hotel?' thumb-hotel':''}">
+            <img id="img-${planKey}-${day.id}-${idx}" alt="${stop.name}" class="thumb-img">
+            <span class="thumb-emoji" id="emoji-${planKey}-${day.id}-${idx}">${stop.icon}</span>
+          </div>
+          <div class="stop-info">
+            <div class="stop-time" style="background:${tb.bg};padding:1px 5px;border-radius:4px;display:inline-block;color:${tb.color}">${stop.time}${stop.hotel?' · 🏠 nghỉ đêm':''}</div>
+            <div class="stop-name">${stop.name}</div>
+            <div class="stop-note">${stop.note}</div>
+            <a class="stop-gmaps-link" href="${stop.gmapsUrl}" target="_blank">Open in Google Maps →</a>
+          </div>`;
+
+        card.addEventListener('click',()=>{
+          setActive(card);
+          const m=markerRefs[`${planKey}-${day.id}-${idx}`];
+          if(m){
+            map.setView([stop.lat,stop.lon],Math.max(map.getZoom(),13),{animate:true});
+            m.openPopup();
+          }
+        });
+        grpEl.appendChild(card);
+      });
+      scroll.appendChild(grpEl);
+    });
+
+    if(di<toShow.length-1){
+      const div=document.createElement('div');
+      div.className='day-divider';
+      scroll.appendChild(div);
+    }
+  });
+
+  loadAllPhotos(planKey);
+}
+
+renderPanel('ALL');
+loadAllPhotos('P2'); // pre-load photos for P2 markers too
+
+/* ══════════════════════════════════════════════════════
+   INTERACTIONS
+══════════════════════════════════════════════════════ */
+let activeCard=null;
+function setActive(el){
+  if(activeCard) activeCard.classList.remove('active');
+  el.classList.add('active');
+  activeCard=el;
+}
+
+function filterDay(dayId,btn) {
+  activeFilter=dayId;
+  const planKey=activePlan===1?'P1':'P2';
+
+  // Update tab styles
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active','active-lombok'));
+  const isLombokDay = activePlan===2 && ['D5','D6','D7'].includes(dayId);
+  btn.classList.add(isLombokDay?'active-lombok':'active');
+
+  // Show/hide map layers
+  setLayerVisibility(planKey,'ALL',false);
+  setLayerVisibility(planKey,dayId,true);
+
+  renderPanel(dayId);
+
+  const badge=document.getElementById('badge');
+  if(dayId==='ALL'){
+    badge.innerHTML='🗓️ Toàn bộ hành trình <small>· 7 ngày</small>';
+    fitBounds(planKey,'ALL');
+  } else {
+    const day=activeDays.find(d=>d.id===dayId);
+    if(day) badge.innerHTML=`Day ${day.n} — ${day.title} <small>· ${day.date}</small>`;
+    fitBounds(planKey,dayId);
+  }
+}
+
+function switchPlan(n, btn) {
+  if(activePlan===n) return;
+  const oldKey=activePlan===1?'P1':'P2';
+  const newKey=n===1?'P1':'P2';
+
+  // Update plan tab styles
+  document.querySelectorAll('.plan-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+
+  // Swap map layers
+  setLayerVisibility(oldKey,'ALL',false);
+
+  activePlan=n;
+  activeDays=n===1?PLAN1_DAYS:PLAN2_DAYS;
+
+  setLayerVisibility(newKey,activeFilter,true);
+
+  // Update plan badge
+  const pb=document.getElementById('planBadge');
+  pb.textContent=n===1?'Phương Án 1':'Phương Án 2';
+  pb.className=`plan-badge ${n===1?'p1':'p2'}`;
+
+  // Update day tabs - reset active state
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active','active-lombok'));
+  document.querySelector('.tab[data-day="ALL"]').classList.add('active');
+  activeFilter='ALL';
+
+  renderPanel('ALL');
+
+  // Update badge
+  document.getElementById('badge').innerHTML='🗓️ Toàn bộ hành trình <small>· 7 ngày</small>';
+  fitBounds(newKey,'ALL');
+}
+
+
+/* ══ SUMMARY: TRANSPORT + BUDGET ════════════════ */
+function renderSummary() {
+  try {
+  const scroll = document.getElementById('scroll');
+  const wrap = document.createElement('div');
+  wrap.className = 'summary-wrap';
+
+  // ── TRANSPORT ──────────────────────────────────
+  const plan = activePlan;
+
+  const transportData = {
+    1: [
+      { day:'D1–D4', type:'tour', pills:['🚌 Xe tour + guide','🛻 Jeep Bromo'], cost:'Bao gồm trong tour' },
+      { day:'D5',    type:'java', pills:['🚗 Private car/driver'], cost:'~500–700k IDR/ngày' },
+      { day:'D6',    type:'java', pills:['🚗 Private car','🚂 Scenic train Kalibaru→Mrawan'], cost:'~500k + ~300–500k IDR' },
+      { day:'D7',    type:'java', pills:['🚗 Private car Malang→Surabaya'], cost:'~400–600k IDR' },
+    ],
+    2: [
+      { day:'D1–D4', type:'tour', pills:['🚌 Xe tour + guide','🛻 Jeep Bromo'], cost:'Bao gồm trong tour' },
+      { day:'D5',    type:'lombok', pills:['✈️ Bay SUB→LOP (~1h)','🚗 Xe thuê Lombok'], cost:'~400–800k + ~400k IDR' },
+      { day:'D6',    type:'lombok', pills:['🚗 Xe thuê Lombok','⛵ Fast boat → Gili'], cost:'~400k + ~150–250k IDR' },
+      { day:'D7',    type:'lombok', pills:['🚗 Xe thuê Lombok','✈️ Bay LOP→SUB (~1h)'], cost:'~400–800k IDR' },
+    ],
+  };
+
+  const titleHTML = `<div style="
+    font-size:13px;font-weight:800;color:#111;
+    letter-spacing:-.2px;
+    padding:16px 20px 8px;
+  ">Chi phí dự trù</div>`;
+
+  let transportHTML = `<div class="summary-card">
+    <div class="summary-head"><span class="summary-head-icon">🚗</span> Phương tiện di chuyển</div>`;
+
+  transportData[plan].forEach(row => {
+    const pills = row.pills.map(p => `<span class="transport-pill">${p}</span>`).join('');
+    transportHTML += `
+      <div class="transport-row">
+        <div class="transport-day-tag ${row.type}">${row.day}</div>
+        <div class="transport-pills">${pills}</div>
+        <div class="transport-cost">${row.cost}</div>
+      </div>`;
+  });
+  transportHTML += '</div>';
+
+  // ── BUDGET ─────────────────────────────────────
+  const budget = {
+    basis: 'Mid-range · 6 người · Chia xe Innova + phòng đôi/villa',
+    rows: [
+      { label:'🎟️ Tour D1–D4 (transport + hotel + guide)', p1:'~3M IDR', p2:'~3M IDR', section: false, note:'Standard tour: xe đón, HDV, khách sạn 2-3 sao, ăn sáng' },
+      { label:'✈️ Vé máy bay SGN↔SUB (1 stop, Singapore Airlines)', p1:'6.5M ₫', p2:'6.5M ₫', section: false, note:'~4.14M IDR/người · Non-refundable · Đã thanh toán' },
+      { label:'D5–D7', section: true },
+      { label:'✈️ Vé bay thêm SUB↔LOP (khứ hồi)', p1:'—', p2:'~1.3–2M IDR', section: false, note:'Đặt trước 2–3 tháng: ~1.3M (Citilink/Super Air Jet promo) · Giá thường: ~1.8–2M IDR · Tránh book trễ vì chỉ 3 chuyến/tuần trên tuyến này' },
+      { label:'🚗 Xe Innova 7 chỗ (chia 6 người)', p1:'~333k IDR', p2:'~250k IDR', section: false, note:'PA1: ~2M IDR/xe × 3 ngày · PA2: ~1.5M IDR/xe × 2.5 ngày' },
+      { label:'🚂 Scenic train Kalibaru (charter toa)', p1:'~83k IDR', p2:'—', section: false, note:'~500k IDR/toa ÷ 6 người' },
+      { label:'⛵ Fast boat → Gili Islands (khứ hồi)', p1:'—', p2:'~200k IDR', section: false },
+      { label:'🤿 Snorkeling (guided tour có gear)', p1:'—', p2:'~300k IDR', section: false, note:'Tour shared 3-4h quanh 3 đảo Gili · Có thể nâng lên private ~1M+' },
+      { label:'🏡 Accommodation 2 đêm (phòng đôi/villa)', p1:'~300k IDR', p2:'~580k IDR', section: false, note:'PA1: Situbondo homestay + Malang hotel · PA2: Villa 3BR Kuta Lombok chia nhóm' },
+      { label:'🍜 Ăn uống (3 ngày · nhà hàng decent)', p1:'~600k IDR', p2:'~600k IDR', section: false, note:'~200k IDR/ngày/người · Nhà hàng địa phương, không fast food' },
+      { label:'🍳 Cooking class Malang (Viator)', p1:'~400k IDR', p2:'—', section: false },
+      { label:'🎫 Entry fees tổng', p1:'~80k IDR', p2:'~50k IDR', section: false, note:'PA1: Baluran+Papuma+Trowulan+Cooking market · PA2: Sade village+Gili' },
+    ],
+    total:    { p1:'~8.9M IDR', p2:'~10.4–11.1M IDR' },
+    totalVnd: { p1:'~14M ₫',     p2:'~16.4–17.5M ₫' },
+    diff:     'PA2 đắt hơn PA1 khoảng ~2.4–3.5M ₫/người · Chênh lệch do vé bay SUB↔LOP (~1.3–2M IDR)',
+    rate: '1 IDR ≈ 1,57 VND (14/06/2026) · Tính cho 1 người · Nhóm 6 người chia xe + villa',
+  };
+
+  let budgetHTML = `<div class="summary-card">
+    <div class="summary-head"><span class="summary-head-icon">💰</span> Budget / người · <span style="font-weight:500;color:#6B7280;font-size:11px">${budget.basis}</span></div>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table class="budget-table" style="min-width:320px">
+      <thead><tr>
+        <th>Hạng mục</th>
+        <th style="color:#555">PA1</th>
+        <th style="color:#0284C7">PA2 <span class="p2-badge">+Lombok</span></th>
+      </tr></thead>
+      <tbody>`;
+
+  budget.rows.forEach(row => {
+    if (row.section) {
+      budgetHTML += `<tr class="section-head"><td colspan="3">${row.label.replace('───','').trim()}</td></tr>`;
+    } else {
+      const p1cls = row.p1 === '—' ? 'na' : row.p1.startsWith('✓') ? 'included' : '';
+      const p2cls = row.p2 === '—' ? 'na' : row.p2.startsWith('✓') ? 'included' : '';
+      const noteHtml = row.note ? `<div class="budget-row-note">${row.note}</div>` : '';
+      budgetHTML += `<tr>
+        <td>${row.label}${noteHtml}</td>
+        <td class="${p1cls}">${row.p1}</td>
+        <td class="${p2cls}">${row.p2}</td>
+      </tr>`;
+    }
+  });
+
+  budgetHTML += `</tbody>
+      <tfoot>
+        <tr class="total-row">
+          <td>💼 Tổng cả chuyến (IDR)</td>
+          <td>${budget.total.p1}</td>
+          <td>${budget.total.p2}</td>
+        </tr>
+        <tr class="vnd-row">
+          <td>🇻🇳 Quy đổi VND</td>
+          <td>${budget.totalVnd.p1}</td>
+          <td>${budget.totalVnd.p2}</td>
+        </tr>
+        <tr class="diff-row">
+          <td colspan="3" style="text-align:center;font-size:10.5px;color:#6B7280;padding:7px 10px;background:#FAFAFA;font-style:italic">${budget.diff}</td>
+        </tr>
+      </tfoot>
+    </table></div>
+    <div class="budget-note">
+      * Chưa gồm shopping, đồ uống, tip · <span style="color:#10B981;font-weight:600">${budget.rate}</span>
+    </div>
+  </div>`;
+
+  wrap.innerHTML = titleHTML + transportHTML + budgetHTML;
+  scroll.insertBefore(wrap, scroll.firstChild);
+  } catch(e) { console.warn('renderSummary failed:',e.message); }
+}
+
+/* ══ MOBILE PANEL TOGGLE ════════════════════════ */
+let panelExpanded = false;
+function togglePanel() {
+  panelExpanded = !panelExpanded;
+  const panel   = document.querySelector('.panel');
+  const mapWrap = document.querySelector('.map-wrap');
+  const fab     = document.getElementById('mapFab');
+  if (panelExpanded) {
+    panel.classList.add('full');
+    mapWrap.classList.add('hidden');
+    fab.innerHTML = '🗺️ Bản đồ';
+  } else {
+    panel.classList.remove('full');
+    mapWrap.classList.remove('hidden');
+    fab.innerHTML = '📋 Lịch trình';
+  }
+  // Invalidate map size after transition
+  setMobileLayout();
+  setTimeout(() => {
+    try { map.invalidateSize(); } catch(e) {}
+  }, 350);
+}
+
+// Pinch-to-zoom guard: invalidate map on resize
+window.addEventListener('resize', () => {
+  setTimeout(() => map.invalidateSize(), 100);
+});
+
+/* ══ WIKIPEDIA PHOTOS ════════════════════════════════ */
+async function loadWikiPhoto(elemId, wikiSlug) {
+  try {
+    const r=await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiSlug)}`);
+    if(!r.ok) return;
+    const d=await r.json();
+    const src=d.thumbnail?.source;
+    if(!src) return;
+    const imgEl=document.getElementById(`img-${elemId}`);
+    const emoEl=document.getElementById(`emoji-${elemId}`);
+    if(imgEl){
+      imgEl.src=src;
+      imgEl.style.display='block';
+      if(emoEl) emoEl.style.display='none';
+    }
+    // Update map pin photo
+    const mImg=document.getElementById('mm-img-'+elemId);
+    const mNum=document.getElementById('mm-num-'+elemId);
+    if(mImg){
+      mImg.onload=function(){
+        mImg.style.display='block';
+        if(mNum) mNum.style.display='none';
+      };
+      mImg.src=src;
+    }
+  } catch(e){ /* keep emoji/number */ }
+}
+
+function loadAllPhotos(planKey) {
+  requestAnimationFrame(()=>{
+    const days=planKey==='P1'?PLAN1_DAYS:PLAN2_DAYS;
+    days.forEach(day=>{
+      day.stops.forEach((stop,idx)=>{
+        if(stop.wiki) loadWikiPhoto(`${planKey}-${day.id}-${idx}`,stop.wiki);
+      });
+    });
+  });
+}
+
+/* keyboard shortcuts */
+document.addEventListener('keydown',e=>{
+  const n=parseInt(e.key);
+  if(n>=1&&n<=7){
+    const btn=document.querySelector(`.tab[data-day="D${n}"]`);
+    if(btn) filterDay(`D${n}`,btn);
+  }
+  if(e.key==='0'){
+    const btn=document.querySelector('.tab[data-day="ALL"]');
+    if(btn) filterDay('ALL',btn);
+  }
+  if(e.key==='q'||e.key==='Q'){
+    const btn=document.querySelector('.plan-tab[data-plan="1"]');
+    if(btn) switchPlan(1,btn);
+  }
+  if(e.key==='w'||e.key==='W'){
+    const btn=document.querySelector('.plan-tab[data-plan="2"]');
+    if(btn) switchPlan(2,btn);
+  }
+});
+</script>
+</body>
+</html>
